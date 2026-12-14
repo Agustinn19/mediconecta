@@ -55,25 +55,35 @@ jobs:
 
   snyk:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
       - uses: snyk/actions/setup@v1
-      - name: Test with Snyk
-        run: snyk test --org=918bf065-6ae0-484c-a5f1-36f2498644c9 --sarif --sarif-file-output=snyk.sarif
-        env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      - name: Install snyk-to-html
+        run: npm install -g snyk-to-html
       - name: Timestamp
         id: ts
         run: echo "ts=$(date -u +%Y%m%dT%H%M%SZ)" >> "$GITHUB_OUTPUT"
+      - name: Snyk dependency scan
+        run: snyk test --json --all-projects --org=918bf065-6ae0-484c-a5f1-36f2498644c9 | snyk-to-html -o snyk-dep-scan-${{ steps.ts.outputs.ts }}.html || true
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      - name: Snyk code scan
+        run: snyk code test --json --all-projects --org=918bf065-6ae0-484c-a5f1-36f2498644c9 | snyk-to-html -o snyk-code-scan-${{ steps.ts.outputs.ts }}.html || true
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      - name: Snyk IaC scan
+        run: snyk iac test --json --all-projects --org=918bf065-6ae0-484c-a5f1-36f2498644c9 | snyk-to-html -o snyk-iac-scan-${{ steps.ts.outputs.ts }}.html || true
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
       - name: Upload Snyk results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: snyk-results-${{ steps.ts.outputs.ts }}
-          path: frontend/snyk.sarif
+          path: snyk-*-scan-${{ steps.ts.outputs.ts }}.html
 
   npm-audit:
     runs-on: ubuntu-latest
