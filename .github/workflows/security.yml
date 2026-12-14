@@ -2,9 +2,15 @@ name: Security Scans
 
 on:
   push:
-    branches: [main]
+    paths:
+      - 'frontend/**'
+      - 'backend/**'
+      - '.github/workflows/**'
   pull_request:
-    branches: [main]
+    paths:
+      - 'frontend/**'
+      - 'backend/**'
+      - '.github/workflows/**'
 
 jobs:
   gitleaks:
@@ -33,7 +39,7 @@ jobs:
       - name: Test with Snyk
         run: snyk test --org=918bf065-6ae0-484c-a5f1-36f2498644c9
         env:
-          SNYK_TOKEN: df49361a-f44c-402a-9678-56c338626cec
+          SNYK_TOKEN: 026f562b-5ff0-4a6e-bbd7-03dcb8b42c20
 
   npm-audit:
     runs-on: ubuntu-latest
@@ -44,7 +50,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 26
+          node-version-file: .nvmrc
       - name: Install dependencies
         run: npm ci
       - name: Audit dependencies
@@ -56,7 +62,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 26
+          node-version-file: .nvmrc
       - name: Install Semgrep
         run: npm install -g semgrep
       - name: Run Semgrep
