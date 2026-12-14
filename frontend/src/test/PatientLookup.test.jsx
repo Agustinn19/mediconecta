@@ -70,7 +70,10 @@ describe('consulta de paciente por identificador', () => {
 
     renderPatient()
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
-    await user.type(screen.getByRole('textbox', { name: 'Identificador del paciente' }), 'P-TEST0002')
+    await screen.findByRole('heading', { name: 'Datos del paciente' })
+    const idInput = screen.getByRole('textbox', { name: 'Identificador del paciente' })
+    await user.type(idInput, 'P-TEST0002')
+    expect(idInput).toHaveValue('P-TEST0002')
     await user.click(screen.getByRole('button', { name: 'Consultar paciente' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos consultar al paciente')

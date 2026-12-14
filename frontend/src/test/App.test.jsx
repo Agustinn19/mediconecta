@@ -100,13 +100,17 @@ describe('asistente del paciente', () => {
     renderApp('#/paciente')
 
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
+    await screen.findByRole('heading', { name: 'Datos del paciente' })
     await user.type(screen.getByRole('textbox', { name: 'Nombre ficticio' }), 'Paciente Demo')
     await user.type(screen.getByRole('spinbutton', { name: 'Edad' }), '35')
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
+    await screen.findByRole('heading', { name: '¿Qué necesitás hacer?' })
     await user.click(screen.getByRole('radio', { name: /Trámite/i }))
     await user.type(screen.getByRole('textbox', { name: 'Motivo' }), 'Trámite ficticio')
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
+    await screen.findByRole('heading', { name: 'Síntomas' })
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
+    await screen.findByRole('heading', { name: 'Revisá tus datos' })
     await user.click(screen.getByRole('button', { name: 'Enviar solicitud' }))
 
     expect(await screen.findByRole('heading', { name: 'Solicitud enviada' })).toBeInTheDocument()
@@ -130,8 +134,11 @@ describe('asistente del paciente', () => {
 
     renderApp('#/paciente')
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
+    await screen.findByRole('heading', { name: 'Datos del paciente' })
 
-    await user.type(screen.getByRole('textbox', { name: 'Identificador del paciente' }), 'P-TEST0001')
+    const idInput = screen.getByRole('textbox', { name: 'Identificador del paciente' })
+    await user.type(idInput, 'P-TEST0001')
+    expect(idInput).toHaveValue('P-TEST0001')
     await user.click(screen.getByRole('button', { name: 'Consultar paciente' }))
 
     expect(await screen.findByText('Paciente encontrado')).toBeInTheDocument()
