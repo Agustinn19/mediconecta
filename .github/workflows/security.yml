@@ -31,9 +31,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: snyk/actions/setup-snyk@v1
       - name: Test with Snyk
-        run: snyk test
+        run: snyk test --org=918bf065-6ae0-484c-a5f1-36f2498644c9
         env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+          SNYK_TOKEN: df49361a-f44c-402a-9678-56c338626cec
 
   npm-audit:
     runs-on: ubuntu-latest
