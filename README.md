@@ -73,3 +73,14 @@ El equipo trabaja con ramas `feat/<nombre>-<tema>` y pull requests pequeños. Ca
 ## Estado de implementación
 
 Este repositorio contiene la estructura inicial y la documentación base. Las funcionalidades se irán incorporando mediante issues y pull requests.
+
+## Despliegue en AWS Amplify
+
+El frontend puede compilarse desde el directorio `frontend` con `npm ci` y `npm run build`. La configuración del monorepo para Amplify se encuentra en `amplify.yml`.
+
+Antes de producción, configurá en Amplify:
+
+- `VITE_USE_MOCK=false`
+- `VITE_API_URL` con la URL base real entregada por David
+
+Para instrucciones completas y pendientes de publicación, consultá [docs/amplify-deployment.md](docs/amplify-deployment.md).
