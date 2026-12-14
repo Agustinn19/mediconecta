@@ -16,7 +16,7 @@ services:
     dockerfile: Dockerfile
   image: mediconecta-be:latest
   restart: unless-stopped
-  env_file: backend/fe.env
+  env_file: backend/be.env
   ports:
     - "8000:8000"
   #volumes:
