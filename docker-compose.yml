@@ -1,23 +1,25 @@
 ---
 services:
   frontend:
-    context: frontend/
-    dockerfile: Dockerfile
-  image: mediconecta-fe:latest
-  restart: unless-stopped
-  env_file: frontend/fe.env
-  ports:
-    - "3000:3000"
-  #volumes:
-  #healthcheck:
+    build:
+      context: frontend/
+      dockerfile: Dockerfile
+    image: mediconecta-fe:latest
+    restart: unless-stopped
+    env_file: frontend/fe.env
+    ports:
+      - "3000:3000"
+    #volumes:
+    #healthcheck:
 
-  backend:
-    context: backend/
-    dockerfile: Dockerfile
-  image: mediconecta-be:latest
-  restart: unless-stopped
-  env_file: backend/be.env
-  ports:
-    - "8000:8000"
-  #volumes:
-  #healthcheck:
+  #backend:
+  #  build:
+  #    context: backend/
+  #    dockerfile: Dockerfile
+  #  image: mediconecta-be:latest
+  #  restart: unless-stopped
+  #  env_file: backend/be.env
+  #  ports:
+  #    - "8000:8000"
+  #  #volumes:
+  #  #healthcheck:
