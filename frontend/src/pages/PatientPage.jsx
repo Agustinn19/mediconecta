@@ -184,9 +184,13 @@ export default function PatientPage() {
   const selectedSymptoms = symptoms.filter((symptom) => data.sintomas.includes(symptom.codigo))
 
   useEffect(() => {
-    requestAnimationFrame(() => {
+    const frame = requestAnimationFrame(() => {
+      const active = document.activeElement
+      const tag = active?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
       document.querySelector('#step-title')?.focus()
     })
+    return () => cancelAnimationFrame(frame)
   }, [step])
 
   return (
