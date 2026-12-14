@@ -49,3 +49,15 @@ jobs:
         run: npm ci
       - name: Audit dependencies
         run: npm audit --audit-level=high
+
+  semgrep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - name: Install Semgrep
+        run: npm install -g semgrep
+      - name: Run Semgrep
+        run: semgrep scan
