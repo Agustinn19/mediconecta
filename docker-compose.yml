@@ -1,0 +1,24 @@
+---
+services:
+  frontend:
+    context: frontend/
+    dockerfile: Dockerfile
+  image: mediconecta-fe:latest
+  restart: unless-stopped
+  ports:
+    - "8000:8000"
+  #volumes:
+  #healthcheck:
+
+
+
+
+  backend:
+    context: backend/
+    dockerfile: Dockerfile
+  image: mediconecta-be:latest
+  restart: unless-stopped
+  ports:
+    - "8000:8000"
+  #volumes:
+  #healthcheck:
