@@ -36,6 +36,9 @@ jobs:
 
   snyk:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
       - uses: snyk/actions/setup@v1
@@ -61,10 +64,9 @@ jobs:
 
   semgrep:
     runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
       - name: Run Semgrep
-        run: npx --yes semgrep scan
+        run: semgrep scan --config auto
