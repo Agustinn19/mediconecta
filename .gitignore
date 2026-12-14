@@ -27,3 +27,9 @@ Thumbs.db
 # Build artifacts
 *.zip
 function.zip
+
+# Test and audit artifacts
+coverage/
+htmlcov/
+*.log
+.lighthouse*.json

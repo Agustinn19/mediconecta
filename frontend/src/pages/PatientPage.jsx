@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useApp } from '../App.jsx'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useApp } from '../app-context.jsx'
 import Icon from '../components/Icon.jsx'
-import { apiConfig, crearSolicitud, registrarPaciente } from '../api.js'
+import { apiConfig, consultarPaciente, crearSolicitud, registrarPaciente } from '../api.js'
 
 const initialData = {
+  pacienteId: '',
   nombre: '',
   edad: '',
   telefono: '',
@@ -22,6 +23,11 @@ export default function PatientPage() {
   const [result, setResult] = useState(null)
   const [submitError, setSubmitError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [lookupId, setLookupId] = useState('')
+  const [lookupLoading, setLookupLoading] = useState(false)
+  const [lookupError, setLookupError] = useState('')
+  const lookupInFlightRef = useRef(false)
+  const submitInFlightRef = useRef(false)
 
   useEffect(() => {
     let active = true
@@ -53,6 +59,46 @@ export default function PatientPage() {
     setErrors((current) => ({ ...current, [field]: '' }))
   }
 
+  async function lookupPatient() {
+    if (lookupLoading || lookupInFlightRef.current) return
+
+    const id = lookupId.trim()
+    if (!id) {
+      setLookupError(t.validationPatientIdRequired)
+      return
+    }
+    if (!/^P-[A-Za-z0-9]{8}$/.test(id)) {
+      setLookupError(t.validationPatientIdFormat)
+      return
+    }
+
+    setLookupLoading(true)
+    setLookupError('')
+    lookupInFlightRef.current = true
+    try {
+      const paciente = await consultarPaciente(id)
+      setData((current) => ({
+        ...current,
+        pacienteId: paciente.pacienteId || id,
+        nombre: paciente.nombre || '',
+        edad: paciente.edad !== undefined ? String(paciente.edad) : '',
+        telefono: paciente.telefono || '',
+      }))
+    } catch (error) {
+      setData((current) => ({ ...current, pacienteId: '' }))
+      if (error?.code === 'PACIENTE_NO_ENCONTRADO') {
+        setLookupError(t.patientNotFound)
+      } else {
+        setLookupError(error?.mensaje || error?.message || t.patientLookupServiceError)
+      }
+    } finally {
+      setLookupLoading(false)
+      lookupInFlightRef.current = false
+      submitInFlightRef.current = false
+      setErrors({})
+    }
+  }
+
   function toggleSymptom(code) {
     setData((current) => ({
       ...current,
@@ -66,7 +112,7 @@ export default function PatientPage() {
     const nextErrors = {}
     if (step === 2) {
       if (!data.nombre.trim()) nextErrors.nombre = t.validationName
-      const age = Number(data.edad)
+      const age = data.edad === '' ? NaN : Number(data.edad)
       if (!Number.isInteger(age) || age < 0 || age > 120) nextErrors.edad = t.validationAge
       if (data.telefono.trim() && !/^555-01\d{2}$/.test(data.telefono.trim())) {
         nextErrors.telefono = t.validationPhone
@@ -92,6 +138,9 @@ export default function PatientPage() {
 
   function reset() {
     setData(initialData)
+    setLookupId('')
+    setLookupError('')
+    setLookupLoading(false)
     setErrors({})
     setResult(null)
     setSubmitError('')
@@ -99,17 +148,23 @@ export default function PatientPage() {
   }
 
   async function submit() {
+    if (submitting || submitInFlightRef.current) return
+    submitInFlightRef.current = true
     setSubmitting(true)
     setSubmitError('')
     try {
-      const paciente = await registrarPaciente({
-        nombre: data.nombre.trim(),
-        edad: Number(data.edad),
-        idioma: language,
-        telefono: data.telefono.trim() || undefined,
-      })
+      let pacienteId = data.pacienteId
+      if (!pacienteId) {
+        const paciente = await registrarPaciente({
+          nombre: data.nombre.trim(),
+          edad: Number(data.edad),
+          idioma: language,
+          telefono: data.telefono.trim() || undefined,
+        })
+        pacienteId = paciente.pacienteId
+      }
       const request = await crearSolicitud({
-        pacienteId: paciente.pacienteId,
+        pacienteId,
         pacienteNombre: data.nombre.trim(),
         tipo: data.tipo,
         motivo: data.motivo.trim(),
@@ -121,6 +176,7 @@ export default function PatientPage() {
     } catch (error) {
       setSubmitError(error?.mensaje || error?.message || t.validationService)
     } finally {
+      submitInFlightRef.current = false
       setSubmitting(false)
     }
   }
@@ -201,20 +257,74 @@ export default function PatientPage() {
             <div className="form-grid patient-data-grid">
               <div className="field">
                 <label htmlFor="patient-name">{t.name}</label>
-                <input id="patient-name" value={data.nombre} onChange={(event) => update('nombre', event.target.value)} placeholder={t.namePlaceholder} aria-invalid={Boolean(errors.nombre)} aria-describedby={errors.nombre ? 'patient-name-error' : undefined} />
+                <input id="patient-name" readOnly={Boolean(data.pacienteId)} value={data.nombre} onChange={(event) => update('nombre', event.target.value)} placeholder={t.namePlaceholder} aria-invalid={Boolean(errors.nombre)} aria-describedby={errors.nombre ? 'patient-name-error' : undefined} />
                 {errors.nombre && <p id="patient-name-error" className="field-error" role="alert">{errors.nombre}</p>}
               </div>
               <div className="field">
                 <label htmlFor="patient-age">{t.age}</label>
-                <input id="patient-age" type="number" min="0" max="120" inputMode="numeric" value={data.edad} onChange={(event) => update('edad', event.target.value)} placeholder={t.agePlaceholder} aria-invalid={Boolean(errors.edad)} aria-describedby={errors.edad ? 'patient-age-error' : undefined} />
+                <input id="patient-age" readOnly={Boolean(data.pacienteId)} type="number" min="0" max="120" inputMode="numeric" value={data.edad} onChange={(event) => update('edad', event.target.value)} placeholder={t.agePlaceholder} aria-invalid={Boolean(errors.edad)} aria-describedby={errors.edad ? 'patient-age-error' : undefined} />
                 {errors.edad && <p id="patient-age-error" className="field-error" role="alert">{errors.edad}</p>}
               </div>
               <div className="field">
                 <label htmlFor="patient-phone">{t.phone}</label>
-                <input id="patient-phone" type="tel" inputMode="tel" maxLength="20" value={data.telefono} onChange={(event) => update('telefono', event.target.value)} placeholder={t.phonePlaceholder} aria-invalid={Boolean(errors.telefono)} aria-describedby={errors.telefono ? 'patient-phone-error' : 'patient-phone-help'} />
+                <input id="patient-phone" readOnly={Boolean(data.pacienteId)} type="tel" inputMode="tel" maxLength="20" value={data.telefono} onChange={(event) => update('telefono', event.target.value)} placeholder={t.phonePlaceholder} aria-invalid={Boolean(errors.telefono)} aria-describedby={errors.telefono ? 'patient-phone-error' : 'patient-phone-help'} />
                 <span id="patient-phone-help" className="field-help">{t.phoneHelp}</span>
                 {errors.telefono && <p id="patient-phone-error" className="field-error" role="alert">{errors.telefono}</p>}
               </div>
+            </div>
+
+            <div className="patient-lookup" role="group" aria-labelledby="patient-lookup-title" aria-busy={lookupLoading}>
+              <div className="patient-lookup-heading">
+                <div>
+                  <h2 id="patient-lookup-title">{t.patientIdLookupTitle}</h2>
+                  <p>{t.patientIdLookupDescription}</p>
+                </div>
+              </div>
+              <div className="patient-lookup-controls">
+                <div className="field">
+                  <label htmlFor="patient-id">{t.patientId}</label>
+                  <input
+                    id="patient-id"
+                    value={lookupId}
+                    onChange={(event) => {
+                      setLookupId(event.target.value)
+                      setLookupError('')
+                      setData((current) => ({
+                        ...current,
+                        pacienteId: '',
+                        nombre: '',
+                        edad: '',
+                        telefono: '',
+                      }))
+                    }}
+                    placeholder={t.patientIdPlaceholder}
+                    aria-invalid={Boolean(lookupError)}
+                    aria-describedby={lookupError ? 'patient-id-error' : 'patient-id-help'}
+                    disabled={lookupLoading}
+                  />
+                  <span id="patient-id-help" className="field-help">{t.patientIdHelp}</span>
+                  {lookupError && <p id="patient-id-error" className="field-error" role="alert">{lookupError}</p>}
+                </div>
+                <button
+                  type="button"
+                  className="secondary-button lookup-button"
+                  onClick={lookupPatient}
+                  disabled={lookupLoading}
+                  aria-busy={lookupLoading}
+                >
+                  {lookupLoading ? t.searchingPatient : t.lookupPatient}
+                </button>
+              </div>
+              {lookupLoading && <p className="loading-state" role="status">{t.searchingPatient}</p>}
+              {data.pacienteId && (
+                <div className="notice-card success" role="status">
+                  <Icon name="check" />
+                  <div>
+                    <strong>{t.patientFound}</strong>
+                    <p>{data.nombre} · {data.edad} · {data.pacienteId}</p>
+                  </div>
+                </div>
+              )}
             </div>
           </>
         )}
@@ -284,6 +394,7 @@ export default function PatientPage() {
           <>
             <StepHeading icon="check" title={t.step5Title} description={t.step5Description} />
             <dl className="review-list">
+              {data.pacienteId && <div><dt>{t.patientId}</dt><dd>{data.pacienteId}</dd></div>}
               <div><dt>{t.name}</dt><dd>{data.nombre}</dd></div>
               <div><dt>{t.age}</dt><dd>{data.edad}</dd></div>
               <div><dt>{t.language}</dt><dd>{language === 'en' ? t.english : t.spanish}</dd></div>
@@ -333,7 +444,7 @@ export default function PatientPage() {
             <button type="button" className="primary-button" onClick={nextStep}>{t.continue}<Icon name="arrow" /></button>
           )}
           {step === 5 && (
-            <button type="button" className="primary-button" onClick={submit} disabled={submitting}>{submitting ? t.loading : t.send}<Icon name="arrow" /></button>
+            <button type="button" className="primary-button" onClick={submit} disabled={submitting} aria-busy={submitting}>{submitting ? t.loading : t.send}<Icon name="arrow" /></button>
           )}
         </div>
       </section>

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useApp } from '../App.jsx'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useApp } from '../app-context.jsx'
 import Icon from '../components/Icon.jsx'
 import { aceptarSolicitud, consultarSolicitudesPendientes } from '../api.js'
 
@@ -14,22 +14,53 @@ export default function MedicalPage() {
   const [accepting, setAccepting] = useState('')
   const dialogRef = useRef(null)
   const previouslyFocusedRef = useRef(null)
+  const inFlightRef = useRef(false)
+  const latestRequestRef = useRef(0)
+  const mountedRef = useRef(true)
+  const hasLoadedRef = useRef(false)
 
-  async function loadRequests() {
-    setLoading(true)
-    setError('')
+  const loadRequests = useCallback(async (background = true) => {
+    if (inFlightRef.current) return
+
+    inFlightRef.current = true
+    const requestId = ++latestRequestRef.current
+
+    if (!background && !hasLoadedRef.current) setLoading(true)
+
     try {
       const response = await consultarSolicitudesPendientes()
+      if (!mountedRef.current || requestId !== latestRequestRef.current) return
+
       const list = Array.isArray(response) ? response : response?.solicitudes || response?.items || []
+      hasLoadedRef.current = true
       setRequests(list)
+      setError('')
     } catch (loadError) {
+      if (!mountedRef.current || requestId !== latestRequestRef.current) return
       setError(loadError?.mensaje || loadError?.message || t.apiUnavailable)
     } finally {
-      setLoading(false)
+      inFlightRef.current = false
+      if (mountedRef.current && requestId === latestRequestRef.current) {
+        setLoading(false)
+      }
     }
-  }
+  }, [t.apiUnavailable])
 
-  useEffect(() => { loadRequests() }, [])
+  useEffect(() => {
+    mountedRef.current = true
+    void loadRequests(false)
+
+    const intervalId = window.setInterval(() => {
+      void loadRequests(true)
+    }, 10000)
+
+    return () => {
+      mountedRef.current = false
+      latestRequestRef.current += 1
+      inFlightRef.current = false
+      window.clearInterval(intervalId)
+    }
+  }, [loadRequests])
 
   async function acceptRequest(id) {
     setAccepting(id)
@@ -113,12 +144,12 @@ export default function MedicalPage() {
           <h1>{t.dashboardTitle}</h1>
           <p>{t.dashboardDescription}</p>
         </div>
-        <button type="button" className="secondary-button refresh-button" onClick={loadRequests} disabled={loading}>
+        <button type="button" className="secondary-button refresh-button" onClick={loadRequests} disabled={loading} aria-busy={loading}>
           <Icon name="refresh" />{t.refresh}
         </button>
       </section>
 
-      <section className="summary-grid" aria-label="Resumen" aria-live="polite">
+      <section className="summary-grid" aria-label={t.summary} aria-live="polite">
         <SummaryCard icon="clipboard" label={t.pending} value={counts.pending} tone="amber" />
         <SummaryCard icon="check" label={t.accepted} value={counts.accepted} tone="green" />
         <SummaryCard icon="calendar" label={t.total} value={counts.total} tone="blue" />
