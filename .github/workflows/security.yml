@@ -73,7 +73,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: snyk-results-${{ steps.ts.outputs.ts }}
-          path: snyk.sarif
+          path: frontend/snyk.sarif
 
   npm-audit:
     runs-on: ubuntu-latest
@@ -97,7 +97,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: npm-audit-results-${{ steps.ts.outputs.ts }}
-          path: npm-audit.json
+          path: frontend/npm-audit.json
 
   semgrep:
     runs-on: ubuntu-latest
