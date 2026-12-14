@@ -1,0 +1,29 @@
+---
+services:
+  dynamodb-init:
+    image: busybox:latest
+    user: "0:0"
+    command: >
+      sh -c "mkdir -p /data &&
+             chown -R 1000:1000 /data &&
+             chmod -R u+rwX,g+rwX /data"
+    volumes:
+      - ./data/dynamodb:/data
+
+  dynamodb-local:
+    image: amazon/dynamodb-local:3.3.2
+    container_name: dynamodb-local
+    restart: unless-stopped
+    depends_on:
+      dynamodb-init:
+        condition: service_completed_successfully
+    command: >
+      -jar DynamoDBLocal.jar
+      -sharedDb
+      -dbPath /home/dynamodblocal/data
+    working_dir: /home/dynamodblocal
+    ports:
+      - "127.0.0.1:8001:8000"
+    volumes:
+      - ./data/dynamodb:/home/dynamodblocal/data
+    stop_grace_period: 30s
